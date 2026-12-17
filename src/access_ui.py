@@ -69,6 +69,13 @@ def gate_access(root,owner_data):
     st.sidebar.caption('Signed in as '+identity['username'])
     if st.sidebar.button('Sign out',key='sign_out'):
         clear_login();st.rerun()
+    if identity['role']=='teacher':
+        from teacher_workspace import teacher_workspace
+        try:
+            return teacher_workspace()
+        except (ValueError, OSError, KeyError):
+            st.error('The teacher workspace is unavailable. Contact the app owner.')
+            st.stop()
     if identity['role']=='demo':
         st.info('Demo workspace · Public dataset history and illustrative prices. Changes apply only to your session and are cleared when you sign out. These are not the owner’s bills or a live forecast for your home.')
         return demo_workspace(root)

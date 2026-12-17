@@ -21,7 +21,7 @@ def validate_config(config):
     if not isinstance(config,dict) or config.get('version')!=1 or not isinstance(config.get('accounts'),dict):raise ValueError('Invalid login configuration.')
     roles=[]
     for username,account in config['accounts'].items():
-        if not isinstance(username,str) or not username or len(username)>128 or username!=username.strip().casefold() or not isinstance(account,dict) or account.get('role') not in ('owner','demo'):raise ValueError('Invalid login account.')
+        if not isinstance(username,str) or not username or len(username)>128 or username!=username.strip().casefold() or not isinstance(account,dict) or account.get('role') not in ('owner','demo','teacher'):raise ValueError('Invalid login account.')
         stored=account.get('password')
         if not isinstance(stored,dict) or not all(k in stored for k in ('salt','digest','iterations')):raise ValueError('Missing password hash.')
         try:

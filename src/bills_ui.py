@@ -27,6 +27,13 @@ def progress_panel(records):
 
 def render_bills(root,data,records):
     st.subheader('My bills')
+    photo_folder = Path(data) / 'photos'
+    if photo_folder.is_dir():
+        with st.expander('Original bill photos'):
+            photos = sorted(photo_folder.iterdir())
+            if photos:
+                chosen = st.selectbox('Choose a bill photo', photos, format_func=lambda path: path.stem)
+                st.image(chosen.read_bytes(), caption=chosen.stem)
     st.write('Upload bills → Review anything unclear → See your estimate')
     st.caption('Photos are processed by the app server for this session and are not saved as files. Currently reads month and units; prices and taxes still need manual entry. Different bills for one month can be combined after your confirmation.')
     photos=st.file_uploader('Choose one or several bill photos',type=['jpg','jpeg','png'],accept_multiple_files=True,key='bill_uploads') or []
