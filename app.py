@@ -19,8 +19,13 @@ DATA=Path(os.environ.get('ENERGY_DATA_DIR',ROOT/'data/consumer'))
 st.set_page_config(page_title='Electricity Bill Planner',page_icon='💡',layout='wide')
 from app_design import apply_design,brand,page_header,footer
 apply_design(ROOT)
-from access_ui import gate_access
-DATA=gate_access(ROOT,DATA)
+from access_ui import demo_workspace,gate_access
+if globals().get("PUBLIC_DEMO"):
+    brand()
+    DATA = demo_workspace(ROOT)
+    st.info("Sample household data. Changes apply to this browser session.")
+else:
+    DATA = gate_access(ROOT, DATA)
 view=st.sidebar.radio('Go to',['My bills','Next bill estimate','Plan my bill'],key='page')
 st.sidebar.markdown('<div class="sidebar-note"><strong>Your home. Your control.</strong>Keep your history together, see what’s ahead and explore ways to save.<br><br>Photos are processed for this session.</div>',unsafe_allow_html=True)
 page_header(view)
