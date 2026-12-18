@@ -30,6 +30,15 @@ def render_bills(root,data,records, *, workspace=None):
     st.subheader('My bills')
     if workspace is not None:
         from account_api import AccountError
+        with st.expander("Restore saved household"):
+            backup = st.file_uploader("Household backup ZIP", type=["zip"], key="household_backup")
+            if st.button("Import household backup", disabled=backup is None):
+                try:
+                    workspace.import_snapshot(backup.getvalue())
+                    st.success("Household imported.")
+                    st.rerun()
+                except (AccountError, ValueError, OSError) as error:
+                    st.error(str(error))
         with st.expander("Private bill photos"):
             upload = st.file_uploader("Choose a photo to keep with your account", type=["jpg", "jpeg", "png"], key="private_photo")
             if st.button("Save private photo", disabled=upload is None):
