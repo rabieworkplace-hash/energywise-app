@@ -52,7 +52,7 @@ def render_household_check(records):
                 st.plotly_chart(fig,width='stretch')
                 st.dataframe(frame[['month','method','actual_units','predicted_units','error_units']].rename(columns={'month':'Bill month','method':'Method','actual_units':'Actual units','predicted_units':'Predicted units','error_units':'Predicted minus actual'}),hide_index=True,width='stretch')
             export=frame.assign(model_sha256=cached['model_hash'],inference_sha256=cached['inference_hash'],input_status='user_confirmed' if verified else 'provisional_preview',training_cutoff=result['training_cutoff'])
-            if st.session_state.get('_identity', {}).get('role') not in ('owner', 'teacher'):
+            if not st.session_state.get('_hosted_account') and st.session_state.get('_identity', {}).get('role') not in ('owner', 'teacher'):
                 st.download_button('Download this check (CSV)',export.to_csv(index=False),file_name='my_household_prediction_check.csv',mime='text/csv')
             st.info('This check does not retrain the model or change your saved estimate. The main estimate uses your selected method; these results compare historical predictions only.')
         if result['skipped']:
