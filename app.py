@@ -20,7 +20,10 @@ st.set_page_config(page_title='Electricity Bill Planner',page_icon='💡',layout
 from app_design import apply_design,brand,page_header,footer
 apply_design(ROOT)
 from access_ui import demo_workspace,gate_access
-if globals().get("PUBLIC_DEMO"):
+from account_ui import enabled as hosted_accounts_enabled, open_workspace
+if globals().get("HOSTED") is not None and hosted_accounts_enabled():
+    DATA = open_workspace(ROOT, HOSTED)
+elif globals().get("PUBLIC_DEMO"):
     brand()
     DATA = demo_workspace(ROOT)
     st.info("Sample household data. Changes apply to this browser session.")
@@ -46,7 +49,8 @@ def calculate(off,peak):
 
 
 if view=='My bills':
-    records=render_bills(ROOT,DATA,records)
+    workspace = (globals().get("HOSTED") or {}).get("workspace")
+    records = render_bills(ROOT, DATA, records, workspace=workspace)
     if settings and 'saved_usage_plan' in settings:
         try:validate_saved_plan(settings['saved_usage_plan'])
         except ValueError as error:
