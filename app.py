@@ -25,7 +25,7 @@ if globals().get("PUBLIC_DEMO"):
     DATA = demo_workspace(ROOT)
     st.info("Sample household data. Changes apply to this browser session.")
 else:
-    DATA = gate_access(ROOT, DATA)
+    DATA = gate_access(ROOT, DATA, cloud_demo=globals().get('CLOUD_DEMO', False))
 view=st.sidebar.radio('Go to',['My bills','Next bill estimate','Plan my bill'],key='page')
 st.sidebar.markdown('<div class="sidebar-note"><strong>Your home. Your control.</strong>Keep your history together, see what’s ahead and explore ways to save.<br><br>Photos are processed for this session.</div>',unsafe_allow_html=True)
 page_header(view)
