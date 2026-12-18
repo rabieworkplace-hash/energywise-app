@@ -79,3 +79,29 @@ class AccountWorkspace:
         except (OSError, ValueError, KeyError, Image.DecompressionBombError):
             raise AccountError("Choose a valid PNG or JPEG bill photo.") from None
         self.api.save_photo(self.token, self.account["user"]["id"], content, mime)
+
+    def import_snapshot(self, content):
+        import base64
+        import hashlib
+        from teacher_workspace import load_snapshot
+
+        with tempfile.TemporaryDirectory(prefix="energywise-import-") as directory:
+            folder = Path(directory)
+            load_snapshot(base64.b64encode(content).decode(), folder)
+            from storage import load_records, save_records
+            if self.baseline["records"] and load_records(self.path) != load_records(folder):
+                raise AccountError("This backup differs from the saved history. Existing records were kept.")
+            save_records(self.path, load_records(folder))
+            save_settings(self.path, load_settings(folder))
+            save_appliances(self.path, load_appliances(folder))
+            changed = self.read() != self.baseline
+            self.save_changes()
+            self.baseline = self.read()
+            if changed:
+                self.revision = 0 if self.revision is None else self.revision + 1
+            known = set(self.photo_names())
+            for photo in sorted((folder / "photos").iterdir()):
+                data = photo.read_bytes()
+                suffix = "png" if photo.suffix.lower() == ".png" else "jpg"
+                if hashlib.sha256(data).hexdigest() + "." + suffix not in known:
+                    self.save_photo(data)
