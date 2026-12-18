@@ -26,8 +26,33 @@ def progress_panel(records):
         if older:st.caption('Other gaps in your recorded history: '+', '.join(older))
 
 
-def render_bills(root,data,records):
+def render_bills(root,data,records, *, workspace=None):
     st.subheader('My bills')
+    if workspace is not None:
+        from account_api import AccountError
+        with st.expander("Private bill photos"):
+            upload = st.file_uploader("Choose a photo to keep with your account", type=["jpg", "jpeg", "png"], key="private_photo")
+            if st.button("Save private photo", disabled=upload is None):
+                try:
+                    workspace.save_photo(upload.getvalue())
+                    st.success("Photo saved to your account.")
+                except AccountError as error:
+                    st.error(str(error))
+            if st.checkbox("Show my saved photos"):
+                try:
+                    names = workspace.photo_names()
+                    if names:
+                        name = st.selectbox("Saved bill photos", names, format_func=lambda item: item[:12])
+                        mime = "image/png" if name.endswith(".png") else "image/jpeg"
+                        encoded = base64.b64encode(workspace.photo(name)).decode("ascii")
+                        st.markdown(
+                            f'<img src="data:{mime};base64,{encoded}" alt="Original electricity bill" style="max-width:100%">',
+                            unsafe_allow_html=True,
+                        )
+                    else:
+                        st.caption("No photos saved.")
+                except AccountError as error:
+                    st.error(str(error))
     photo_folder = Path(data) / 'photos'
     if photo_folder.is_dir():
         with st.expander('Original bill photos'):
@@ -146,10 +171,10 @@ def render_bills(root,data,records):
                             delete_record(data,records,row['month']);st.rerun()
     if records:
         if st.button('See my next bill estimate',type='primary',on_click=lambda:st.session_state.update(page='Next bill estimate')):pass
-        if not photo_folder.is_dir():
+        if workspace is None and not photo_folder.is_dir():
             st.download_button('Download my monthly records (CSV)',pd.DataFrame(records).to_csv(index=False),file_name='my_monthly_electricity.csv',mime='text/csv')
     principal=st.session_state.get('_identity')
-    private_examples_allowed=not st.session_state.get('_anonymous_demo') and (principal is None or (isinstance(principal,dict) and principal.get('role')=='owner'))
+    private_examples_allowed=workspace is None and not st.session_state.get('_anonymous_demo') and (principal is None or (isinstance(principal,dict) and principal.get('role')=='owner'))
     if private_examples_allowed and (root/'reports/user_bill_extraction.json').exists():
         with st.expander('Example data — testing only'):
             st.warning('Loading the examples replaces your saved monthly history and prices. It does not merge them with your uploaded bills.')
