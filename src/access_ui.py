@@ -36,16 +36,22 @@ def demo_workspace(root):
         save_records(folder,seed['records']);save_settings(folder,seed['settings']);save_appliances(folder,seed['appliances'])
     return Path(st.session_state['_demo_workspace'].name)
 
-def gate_access(root,owner_data):
+def gate_access(root,owner_data, *, cloud_demo=False):
     try:config,digest=configured_accounts(root)
     except (ValueError,OSError,KeyError,TypeError):
         st.error('Sign-in is not configured correctly. Please contact the app owner.');st.stop()
     from app_design import brand
-    if config is None:
+    if config is None and not cloud_demo:
         brand();return owner_data
     identity=st.session_state.get('_identity')
     if identity and (identity.get('config_digest')!=digest or identity.get('expires',0)<time.time()):
         clear_login();identity=None
+    if cloud_demo and st.session_state.get('_anonymous_demo'):
+        brand()
+        if st.sidebar.button('Exit demo'):
+            clear_login();st.rerun()
+        st.info('Sample household data. Changes apply to this browser session.')
+        return demo_workspace(root)
     if not identity:
         st.markdown('<div class="hero"><div class="hero-kicker">WELCOME TO ENERGYWISE</div><h1>A little insight.<br>A lighter bill.</h1><p>Sign in to explore your electricity use and find smarter ways to save.</p></div>',unsafe_allow_html=True)
         left,right=st.columns([1,1])
@@ -54,7 +60,7 @@ def gate_access(root,owner_data):
             with st.form('sign_in',clear_on_submit=True):
                 username=st.text_input('Username',max_chars=128)
                 password=st.text_input('Password',type='password',max_chars=1024)
-                submitted=st.form_submit_button('Sign in',type='primary')
+                submitted=st.form_submit_button('Sign in',type='primary',disabled=config is None)
             if submitted:
                 principal,error=verifier().authenticate(config,username,password)
                 if error:st.error(error)
@@ -62,14 +68,21 @@ def gate_access(root,owner_data):
                     st.session_state['_identity']=dict(principal,config_digest=digest,expires=time.time()+7200)
                     st.rerun()
         with right:
-            st.info('Have an invitation? Use the username and password shared by the app owner.')
-            st.caption('Demo visitors get their own temporary workspace. Your changes cannot alter the owner’s saved household data.')
+            if cloud_demo:
+                st.subheader('Explore with sample data')
+                if st.button('Try the demo'):
+                    clear_login()
+                    st.session_state['_anonymous_demo'] = True
+                    st.rerun()
+            else:
+                st.info('Have an invitation? Use the username and password shared by the app owner.')
+            st.caption('Demo visitors get their own temporary workspace.')
         st.stop()
     brand()
     st.sidebar.caption('Signed in as '+identity['username'])
     if st.sidebar.button('Sign out',key='sign_out'):
         clear_login();st.rerun()
-    if identity['role']=='teacher':
+    if identity['role']=='teacher' or (cloud_demo and identity['role']=='owner'):
         from teacher_workspace import teacher_workspace
         try:
             return teacher_workspace()
